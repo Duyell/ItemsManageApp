@@ -1,0 +1,136 @@
+# 物品库存管理系统开发文档
+
+> 维护规则：本文件采用只追加方式维护。每次开发、环境变更、联调结果和决策都追加新的日期条目，不覆盖或删除历史记录。
+
+## 1. 项目目标
+
+构建一个由 Symfony 后端和 Flutter Android 前端组成的物品库存管理系统。后端运行在当前 Xshell 服务器，Flutter 在用户本地 Android Studio 的模拟器或真机运行，并通过真实 HTTP API 联调。
+
+## 2. 已确认技术栈
+
+- 后端：Symfony 7.4 LTS、Doctrine ORM、JSON REST API。
+- 数据库：MySQL 8.4.11，运行在服务器 `127.0.0.1:3307`。
+- PHP：用户目录独立编译的 PHP 8.3.35，不修改系统 PHP，也不影响其他开发者。
+- 前端：Flutter 3.5.20、Dart（随 Flutter SDK 提供）、Android Studio。
+- Flutter 网络请求：`http`。
+- Flutter 状态管理：`provider`。
+- 跨域：后端配置 CORS。
+
+## 3. 环境与仓库记录
+
+### 2026-12-08：仓库初始化与远程绑定
+
+- 初始化 Git，默认分支设为 `main`。
+- 远程仓库切换为 SSH：`git@github.com:Duyell/ItemsManageApp.git`。
+- `task.md` 已提交并通过 SSH 推送到 `origin/main`。
+- `work` 目录下配置了 Git 用户名 `Duyell` 和 GitHub noreply 邮箱。
+
+### 2026-12-08：服务器环境确认
+
+- 系统：Ubuntu 24.10，x86_64。
+- 系统 PHP：8.3.11，但不作为本项目运行时。
+- 系统无 Composer、Symfony CLI；Composer 后改为安装到项目 `.tools/composer`。
+- 无 sudo 权限，因此不修改系统 PHP 扩展和系统服务。
+
+### 2026-12-08：SSH 联通
+
+- 服务器存在项目专用 SSH 密钥 `~/.ssh/id_ed25519_items_app`。
+- 创建 SSH 配置，使 GitHub 使用该密钥。
+- 私钥权限调整为 `600`，公钥权限调整为 `644`。
+- GitHub SSH 读取测试通过，项目远程地址改为 SSH。
+
+### 2026-12-08：MySQL 安装
+
+- 下载并解压官方 MySQL 8.4.11 用户目录版到 `.tools/mysql`。
+- 运行库 `libaio` 解压到 `.tools/runtime`，未修改系统库。
+- 初始化数据目录 `.tools/mysql-data`。
+- MySQL 仅监听 `127.0.0.1:3307`，避免直接暴露数据库端口。
+- 本机连接测试成功，版本为 `8.4.11`。
+
+### 2026-12-08：独立 PHP 安装
+
+- 下载 PHP 8.3.35 源码并编译到 `.tools/php`。
+- 启用并验证 `pdo_mysql`、`pdo_sqlite`、`SQLite3`、`mbstring`、`openssl`、XML、Session、Tokenizer 和 Phar。
+- 实际 PDO 驱动验证结果：`mysql, sqlite`。
+- 独立 PHP 命令：`.tools/php/bin/php`。
+- 由于无 sudo 权限，本次独立 PHP 未启用 curl、iconv、zip 和 OPcache；当前 Symfony + Doctrine + MySQL 开发不依赖这些扩展。
+
+## 4. 数据库设计（开发前确认版）
+
+数据库名：`items_manage`。
+
+### 4.1 `items` 物品表
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | 物品 ID |
+| `name` | VARCHAR(100) | NOT NULL | 物品名称 |
+| `category` | VARCHAR(100) | NOT NULL | 分类 |
+| `unit` | VARCHAR(32) | NOT NULL | 计量单位 |
+| `current_stock` | DECIMAL(18,3) | NOT NULL, DEFAULT 0 | 当前库存 |
+| `low_stock_threshold` | DECIMAL(18,3) | NOT NULL, DEFAULT 0 | 低库存提醒值 |
+| `created_at` | DATETIME(6) | NOT NULL | 创建时间 |
+| `updated_at` | DATETIME(6) | NOT NULL | 更新时间 |
+
+索引：`category`，以及用于低库存查询的 `current_stock`。
+
+### 4.2 `stock_records` 出入库记录表
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | 记录 ID |
+| `item_id` | BIGINT UNSIGNED | NOT NULL, FK | 对应物品 |
+| `operation_type` | VARCHAR(16) | NOT NULL | `IN` 或 `OUT` |
+| `quantity` | DECIMAL(18,3) | NOT NULL | 本次数量，必须大于 0 |
+| `remark` | VARCHAR(500) | NULL | 操作备注 |
+| `created_at` | DATETIME(6) | NOT NULL | 操作时间 |
+
+索引：`item_id + created_at`。外键默认采用删除限制，避免误删仍有库存记录的物品。
+
+### 4.3 库存一致性规则
+
+- 新增物品时 `current_stock` 固定为 `0`，忽略客户端传入的初始库存。
+- 入库和出库必须在同一数据库事务中完成。
+- 更新库存前对物品行加锁（`SELECT ... FOR UPDATE`）。
+- 数量必须大于 `0`。
+- 出库数量大于当前库存时，事务回滚，不写入记录、不改变库存。
+- 错误响应包含明确剩余库存，例如：`库存不足，当前剩余5件`。
+
+## 5. 开发阶段划分
+
+1. 完成数据库迁移和实体映射。
+2. 完成 Symfony API、校验、事务和错误处理。
+3. 启动服务器端后端并验证接口。
+4. 创建 Flutter Android 项目并接入 API。
+5. 完成物品、库存操作、记录和筛选页面。
+6. 在用户 Android 模拟器或真机完成真实联调。
+7. 每个阶段追加本文件记录，再提交并推送 GitHub。
+
+## 6. 当前暂停点
+
+数据库表设计和接口设计已形成初稿。按照用户要求，开发代码暂不开始，等待目标回顾和设计确认。
+
+## 7. 开发阶段记录
+
+### 2026-12-08：开始后端开发
+
+- 用户确认设计目标，可以进入开发阶段。
+- 首先创建 Symfony 7.4 后端项目骨架并安装后端依赖。
+- 本阶段暂不创建 Flutter 业务页面。
+
+### 2026-12-08：Symfony 依赖兼容处理
+
+- Composer 创建 Symfony 7.4 骨架时检测到独立 PHP 未启用 `iconv`。
+- 独立 PHP 已启用 `mbstring`，后续仅对 Composer 忽略 `ext-iconv` 平台检查，不忽略其他依赖要求。
+- 该兼容处理仅作用于本项目 Composer，不修改系统 PHP。
+
+### 2026-12-08：后端实体、迁移与接口完成
+
+- 创建 `Item`、`StockRecord` Doctrine 实体及对应 Repository。
+- 通过 Doctrine 自动生成并执行迁移 `Version20261208103840`，MySQL 数据库结构已与映射同步。
+- 完成物品分页列表、新增、详情、编辑、入库、出库和库存记录查询接口。
+- 入库/出库使用数据库事务；出库数量超过当前库存时返回明确错误，不写入库存记录。
+- 配置开发环境 CORS，允许本地 Flutter 开发端访问。
+- 后端已在服务器 `0.0.0.0:18083` 启动并完成真实 HTTP 联调：新增、库存不足拦截、入库、出库及记录查询均通过。
+- 本轮暂不开发 Flutter 页面，下一阶段接入前端。
+
