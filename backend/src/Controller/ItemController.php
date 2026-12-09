@@ -54,7 +54,7 @@ final class ItemController
         $data = $this->body($request);
         $errors = $this->validateItemInput($data);
         if ($errors !== []) {
-            return $this->error('Validation failed.', $errors);
+            return $this->error('请求数据校验失败。', $errors);
         }
 
         $item = new Item(
@@ -86,7 +86,7 @@ final class ItemController
         $data = $this->body($request);
         $errors = $this->validateItemInput($data);
         if ($errors !== []) {
-            return $this->error('Validation failed.', $errors);
+            return $this->error('请求数据校验失败。', $errors);
         }
 
         $item->setName(trim((string) $data['name']))
@@ -133,11 +133,11 @@ final class ItemController
         $data = $this->body($request);
         $quantity = isset($data['quantity']) ? (string) $data['quantity'] : '';
         if (!$this->isPositiveDecimal($quantity)) {
-            return $this->error('Validation failed.', ['quantity' => 'Quantity must be greater than 0 with at most 3 decimal places.']);
+            return $this->error('库存数量校验失败。', ['quantity' => '数量必须大于 0，且最多保留 3 位小数。']);
         }
         $quantity = $this->decimal($quantity);
         if ($type === StockRecord::TYPE_OUT && (float) $quantity > (float) $item->getCurrentStock()) {
-            return $this->error('Stock-out quantity cannot exceed current stock.', ['quantity' => 'Available stock: '.$item->getCurrentStock().'.']);
+            return $this->error('库存不足，无法完成出库。', ['quantity' => '当前库存为 '.$item->getCurrentStock().'。']);
         }
 
         $this->entityManager->beginTransaction();
@@ -166,14 +166,14 @@ final class ItemController
         $errors = [];
         foreach (['name', 'category', 'unit'] as $field) {
             if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
-                $errors[$field] = 'This field is required.';
+                $errors[$field] = '此项为必填项。';
             }
         }
-        if (isset($data['name']) && mb_strlen(trim((string) $data['name'])) > 100) $errors['name'] = 'Maximum length is 100.';
-        if (isset($data['category']) && mb_strlen(trim((string) $data['category'])) > 100) $errors['category'] = 'Maximum length is 100.';
-        if (isset($data['unit']) && mb_strlen(trim((string) $data['unit'])) > 32) $errors['unit'] = 'Maximum length is 32.';
+        if (isset($data['name']) && mb_strlen(trim((string) $data['name'])) > 100) $errors['name'] = '最多 100 个字符。';
+        if (isset($data['category']) && mb_strlen(trim((string) $data['category'])) > 100) $errors['category'] = '最多 100 个字符。';
+        if (isset($data['unit']) && mb_strlen(trim((string) $data['unit'])) > 32) $errors['unit'] = '最多 32 个字符。';
         $threshold = (string) ($data['lowStockThreshold'] ?? '0');
-        if (!$this->isNonNegativeDecimal($threshold)) $errors['lowStockThreshold'] = 'Must be a non-negative number with at most 3 decimal places.';
+        if (!$this->isNonNegativeDecimal($threshold)) $errors['lowStockThreshold'] = '必须是非负数字，且最多保留 3 位小数。';
         return $errors;
     }
 
@@ -190,6 +190,6 @@ final class ItemController
         return ['id' => $record->getId(), 'itemId' => $record->getItem()->getId(), 'operationType' => $record->getOperationType(), 'quantity' => $record->getQuantity(), 'remark' => $record->getRemark(), 'createdAt' => $record->getCreatedAt()->format(DATE_ATOM)];
     }
     private function json(array $data, int $status = Response::HTTP_OK): JsonResponse { return new JsonResponse($data, $status); }
-    private function notFound(): JsonResponse { return $this->error('Item not found.', [], Response::HTTP_NOT_FOUND); }
+    private function notFound(): JsonResponse { return $this->error('物品不存在。', [], Response::HTTP_NOT_FOUND); }
     private function error(string $message, array $errors, int $status = Response::HTTP_UNPROCESSABLE_ENTITY): JsonResponse { return $this->json(['message' => $message, 'errors' => $errors], $status); }
 }
