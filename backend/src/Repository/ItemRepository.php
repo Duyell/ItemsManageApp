@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Item;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -14,10 +15,12 @@ class ItemRepository extends ServiceEntityRepository
     }
 
     /** @return list<string> */
-    public function findDistinctCategories(): array
+    public function findDistinctCategories(User $user): array
     {
         $rows = $this->createQueryBuilder('i')
             ->select('DISTINCT i.category AS category')
+            ->andWhere('i.user = :user')
+            ->setParameter('user', $user)
             ->orderBy('i.category', 'ASC')
             ->getQuery()
             ->getScalarResult();

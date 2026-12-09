@@ -247,6 +247,9 @@ GET /api/items/{id}/stock-records
 - `POST /api/auth/register`：请求 `{email, password}`，邮箱必须有效，密码至少 8 位。
 - `POST /api/auth/login`：请求 `{email, password}`，成功返回 `{token, user}`。
 - `GET /api/auth/me`：请求头携带 `Authorization: Bearer <token>`，返回当前用户。
+- `POST /api/auth/logout`：请求头携带 Bearer Token，返回退出成功消息；Flutter 端同时删除本地 Token。
 
 密码使用 Symfony PasswordHasher 进行单向哈希后保存，当前服务器 PHP 构建支持 bcrypt（数据库中保存 `$2y$...` 哈希），不保存明文，也不存在可逆解密过程。除注册和登录外，`/api` 接口需要 JWT。
+
+所有物品接口均按 JWT 当前用户过滤，用户只能查看和操作自己的物品。当前 JWT 为无状态令牌，后端登出接口不保存令牌黑名单，客户端删除 Token 后完成登出；令牌自然过期前不能再被客户端使用。
 

@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Item;
 use App\Entity\StockRecord;
+use App\Entity\User;
 use App\Repository\ItemRepository;
 use App\Repository\StockRecordRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -11,6 +12,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/items')]
 final class ItemController
@@ -23,14 +25,17 @@ final class ItemController
     }
 
     #[Route('', methods: ['GET'])]
-    public function list(Request $request): JsonResponse
+    public function list(Request $request, #[CurrentUser] User $user): JsonResponse
     {
         $page = max(1, $request->query->getInt('page', 1));
         $pageSize = min(100, max(1, $request->query->getInt('pageSize', 20)));
         $category = trim((string) $request->query->get('category', ''));
         $lowStock = $request->query->get('lowStock');
 
-        $qb = $this->itemRepository->createQueryBuilder('i')->orderBy('i.id', 'DESC');
+        $qb = $this->itemRepository->createQueryBuilder('i')
+            ->andWhere('i.user = :user')
+            ->setParameter('user', $user)
+            ->orderBy('i.id', 'DESC');
         if ($category !== '') {
             $qb->andWhere('LOWER(i.category) LIKE LOWER(:category)')->setParameter('category', '%'.$category.'%');
         }
@@ -49,7 +54,7 @@ final class ItemController
     }
 
     #[Route('', methods: ['POST'])]
-    public function create(Request $request): JsonResponse
+    public function create(Request $request, #[CurrentUser] User $user): JsonResponse
     {
         $data = $this->body($request);
         $errors = $this->validateItemInput($data);
@@ -63,6 +68,7 @@ final class ItemController
             trim((string) $data['unit']),
             $this->decimal((string) ($data['lowStockThreshold'] ?? '0')),
         );
+        $item->setUser($user);
         $this->entityManager->persist($item);
         $this->entityManager->flush();
 
@@ -70,16 +76,16 @@ final class ItemController
     }
 
     #[Route('/{id}', requirements: ['id' => '\\d+'], methods: ['GET'])]
-    public function get(int $id): JsonResponse
+    public function get(int $id, #[CurrentUser] User $user): JsonResponse
     {
-        $item = $this->itemRepository->find($id);
+        $item = $this->findUserItem($id, $user);
         return $item ? $this->json($this->itemData($item)) : $this->notFound();
     }
 
     #[Route('/{id}', requirements: ['id' => '\\d+'], methods: ['PUT'])]
-    public function update(int $id, Request $request): JsonResponse
+    public function update(int $id, Request $request, #[CurrentUser] User $user): JsonResponse
     {
-        $item = $this->itemRepository->find($id);
+        $item = $this->findUserItem($id, $user);
         if (!$item) {
             return $this->notFound();
         }
@@ -99,21 +105,21 @@ final class ItemController
     }
 
     #[Route('/{id}/stock-in', requirements: ['id' => '\\d+'], methods: ['POST'])]
-    public function stockIn(int $id, Request $request): JsonResponse
+    public function stockIn(int $id, Request $request, #[CurrentUser] User $user): JsonResponse
     {
-        return $this->changeStock($id, $request, StockRecord::TYPE_IN);
+        return $this->changeStock($id, $request, StockRecord::TYPE_IN, $user);
     }
 
     #[Route('/{id}/stock-out', requirements: ['id' => '\\d+'], methods: ['POST'])]
-    public function stockOut(int $id, Request $request): JsonResponse
+    public function stockOut(int $id, Request $request, #[CurrentUser] User $user): JsonResponse
     {
-        return $this->changeStock($id, $request, StockRecord::TYPE_OUT);
+        return $this->changeStock($id, $request, StockRecord::TYPE_OUT, $user);
     }
 
     #[Route('/{id}/records', requirements: ['id' => '\\d+'], methods: ['GET'])]
-    public function records(int $id): JsonResponse
+    public function records(int $id, #[CurrentUser] User $user): JsonResponse
     {
-        $item = $this->itemRepository->find($id);
+        $item = $this->findUserItem($id, $user);
         if (!$item) {
             return $this->notFound();
         }
@@ -124,9 +130,9 @@ final class ItemController
         )]);
     }
 
-    private function changeStock(int $id, Request $request, string $type): JsonResponse
+    private function changeStock(int $id, Request $request, string $type, User $user): JsonResponse
     {
-        $item = $this->itemRepository->find($id);
+        $item = $this->findUserItem($id, $user);
         if (!$item) {
             return $this->notFound();
         }
@@ -159,6 +165,11 @@ final class ItemController
     {
         $data = json_decode($request->getContent(), true);
         return is_array($data) ? $data : [];
+    }
+
+    private function findUserItem(int $id, User $user): ?Item
+    {
+        return $this->itemRepository->findOneBy(['id' => $id, 'user' => $user]);
     }
 
     private function validateItemInput(array $data): array

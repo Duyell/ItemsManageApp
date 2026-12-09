@@ -2,9 +2,11 @@
 
 namespace App\Controller;
 
+use App\Entity\User;
 use App\Repository\ItemRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/categories')]
 final class CategoryController
@@ -16,11 +18,11 @@ final class CategoryController
     }
 
     #[Route('', methods: ['GET'])]
-    public function list(): JsonResponse
+    public function list(#[CurrentUser] User $user): JsonResponse
     {
         $categories = array_values(array_unique([
             ...self::PRESET_CATEGORIES,
-            ...$this->itemRepository->findDistinctCategories(),
+            ...$this->itemRepository->findDistinctCategories($user),
         ]));
 
         return new JsonResponse(['data' => $categories]);

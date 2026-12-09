@@ -64,6 +64,12 @@ final class AuthController
         return $user ? $this->json(['user' => $this->userData($user)]) : $this->error('请先登录。', [], Response::HTTP_UNAUTHORIZED);
     }
 
+    #[Route('/logout', methods: ['POST'])]
+    public function logout(#[CurrentUser] ?User $user): JsonResponse
+    {
+        return $user ? $this->json(['message' => '已退出登录。']) : $this->error('请先登录。', [], Response::HTTP_UNAUTHORIZED);
+    }
+
     private function body(Request $request): array
     {
         $data = json_decode($request->getContent(), true);

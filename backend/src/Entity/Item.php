@@ -19,6 +19,10 @@ class Item
     #[ORM\Column]
     private ?int $id = null;
 
+    #[ORM\ManyToOne(inversedBy: 'items')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private User $user;
+
     #[ORM\Column(length: 100)]
     private string $name;
 
@@ -57,6 +61,8 @@ class Item
     }
 
     public function getId(): ?int { return $this->id; }
+    public function getUser(): User { return $this->user; }
+    public function setUser(User $user): self { $this->user = $user; return $this; }
     public function getName(): string { return $this->name; }
     public function setName(string $name): self { $this->name = $name; $this->touch(); return $this; }
     public function getCategory(): string { return $this->category; }
