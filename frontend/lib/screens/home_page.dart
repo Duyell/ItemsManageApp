@@ -139,6 +139,8 @@ class _HomePageState extends State<HomePage> {
                               controller: controller,
                               focusNode: focusNode,
                               textInputAction: TextInputAction.search,
+                              onTapOutside: (_) =>
+                                  FocusManager.instance.primaryFocus?.unfocus(),
                               onSubmitted: (_) {
                                 onSubmitted();
                                 _loadItems();

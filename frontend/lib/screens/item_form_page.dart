@@ -128,6 +128,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
                 TextField(
                   controller: controller,
                   focusNode: focusNode,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
                   decoration: const InputDecoration(labelText: '分类 *'),
                 ),
           ),
