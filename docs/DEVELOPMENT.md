@@ -238,3 +238,11 @@
 - 首页增加退出登录入口，调用后端登出接口并清除本地 Token。
 - 当前 Android/环境配置文件未修改。
 
+### 2026-12-09：前后端发布包
+
+- 分别生成 `releases/items-manage-frontend-20261209.zip` 和 `releases/items-manage-backend-20261209.zip`。
+- 前端发布包仅包含 Git 已跟踪源码和 Android 工程；打包副本中的 Gradle Wrapper `distributionUrl` 指向华为云 `gradle-9.5.0-all.zip`，未修改工作区原配置。
+- 前端包排除 `.dart_tool`、`build`、`.idea`、`.gradle` 等本地缓存和构建产物。
+- 后端包排除 `vendor`、`var`、`.env.local`、`config/jwt/*.pem` 等依赖缓存、运行数据和敏感配置；保留 `composer.json`、`composer.lock`，部署时重新执行 Composer 安装。
+- 发布压缩包保存在服务器工作区 `releases/`，不提交到 GitHub，避免二进制包污染源码版本库。
+
