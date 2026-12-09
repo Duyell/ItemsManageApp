@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+
+import '../models/item.dart';
+import '../services/api_service.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key, required this.api});
+
+  final ApiService api;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final _categoryController = TextEditingController();
+  List<Item> _items = const [];
+  bool _loading = true;
+  bool _lowStockOnly = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadItems();
+  }
+
+  @override
+  void dispose() {
+    _categoryController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadItems() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final items = await widget.api.fetchItems(
+        category: _categoryController.text.trim(),
+        lowStock: _lowStockOnly,
+      );
+      if (mounted) setState(() => _items = items);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('物品库存'),
+        actions: [
+          IconButton(onPressed: _loadItems, icon: const Icon(Icons.refresh), tooltip: '刷新'),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _categoryController,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _loadItems(),
+                    decoration: InputDecoration(
+                      labelText: '按分类筛选',
+                      prefixIcon: const Icon(Icons.filter_alt_outlined),
+                      suffixIcon: IconButton(onPressed: _loadItems, icon: const Icon(Icons.search)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  label: const Text('低库存'),
+                  selected: _lowStockOnly,
+                  onSelected: (value) {
+                    setState(() => _lowStockOnly = value);
+                    _loadItems();
+                  },
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: _content()),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('物品新增页面将在下一步接入'))),
+        icon: const Icon(Icons.add),
+        label: const Text('新增物品'),
+      ),
+    );
+  }
+
+  Widget _content() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), OutlinedButton(onPressed: _loadItems, child: const Text('重新加载'))])));
+    }
+    if (_items.isEmpty) return const Center(child: Text('暂无物品，请先新增物品'));
+    return RefreshIndicator(
+      onRefresh: _loadItems,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
+        itemCount: _items.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (_, index) => _itemCard(_items[index]),
+      ),
+    );
+  }
+
+  Widget _itemCard(Item item) {
+    final stockColor = item.isLowStock ? Colors.deepOrange : Colors.green;
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(backgroundColor: stockColor.withOpacity(.12), child: Icon(Icons.inventory_2_outlined, color: stockColor)),
+        title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text('${item.category} · 低库存提醒 ${item.lowStockThreshold} ${item.unit}'),
+        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(item.currentStock, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: stockColor)), Text(item.unit)]),
+      ),
+    );
+  }
+}
