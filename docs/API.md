@@ -242,3 +242,11 @@ GET /api/items/{id}/stock-records
 - `GET /api/categories`：返回预设分类和数据库中已经使用过的自定义分类。
 - `GET /api/items?category=办公`：分类筛选改为不区分大小写的部分匹配，例如可以匹配“办公用品”。
 
+## 9. 用户认证接口（2026-12-09）
+
+- `POST /api/auth/register`：请求 `{email, password}`，邮箱必须有效，密码至少 8 位。
+- `POST /api/auth/login`：请求 `{email, password}`，成功返回 `{token, user}`。
+- `GET /api/auth/me`：请求头携带 `Authorization: Bearer <token>`，返回当前用户。
+
+密码使用 Symfony PasswordHasher 进行单向哈希后保存，当前服务器 PHP 构建支持 bcrypt（数据库中保存 `$2y$...` 哈希），不保存明文，也不存在可逆解密过程。除注册和登录外，`/api` 接口需要 JWT。
+

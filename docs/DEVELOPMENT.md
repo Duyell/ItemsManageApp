@@ -203,3 +203,21 @@
 - 为列表筛选和物品表单的分类输入框增加 `onTapOutside` 失焦处理。
 - 点击建议框以外的空白区域时，会关闭分类建议浮层并收起键盘，恢复被遮挡内容的查看。
 
+### 2026-12-09：用户认证后端开发进行中
+
+- 根据新增需求开始实现注册、登录和用户身份认证；本阶段先完成后端，前端登录页面待后续接入。
+- 安装 Symfony Security Bundle 和 Lexik JWT Authentication Bundle。
+- 创建 `users` 用户实体，密码通过 Symfony PasswordHasher 哈希后保存，数据库不保存明文密码。
+- 已创建注册、登录、当前用户接口及 JWT/Security 配置。
+- JWT 密钥已生成在服务器 `backend/config/jwt/`，该目录已加入 Git 忽略，不会提交到 GitHub。
+- 当前待完成：生成用户表迁移、执行数据库迁移、注册/登录接口实测，以及后续物品数据与用户的归属隔离。
+
+### 2026-12-09：用户认证后端完成
+
+- 生成并执行 `Version20261209083322`，创建 `users` 表。
+- 完成 `POST /api/auth/register`、`POST /api/auth/login` 和 `GET /api/auth/me`。
+- 注册、登录、错误密码和 Bearer JWT 访问当前用户接口均已通过真实 HTTP 测试。
+- 数据库实测密码字段为 `$2y$...` bcrypt 哈希；当前独立 PHP 未编译 Argon2id，因此 Symfony `auto` 选择 bcrypt，仍为不可逆单向哈希。
+- 当前测试账号为 `auth-test@example.com`，仅用于开发联调。
+- 下一步先给 `items` 增加用户归属和接口权限过滤，再开发 Flutter 登录/注册页面。
+
