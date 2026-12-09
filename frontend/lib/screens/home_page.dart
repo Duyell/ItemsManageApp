@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/item.dart';
 import '../services/api_service.dart';
+import 'item_form_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.api});
@@ -49,6 +50,11 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _openForm([Item? item]) async {
+    final saved = await Navigator.push<Item>(context, MaterialPageRoute(builder: (_) => ItemFormPage(api: widget.api, item: item)));
+    if (saved != null && mounted) _loadItems();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -92,7 +98,7 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('物品新增页面将在下一步接入'))),
+        onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
         label: const Text('新增物品'),
       ),
@@ -120,6 +126,7 @@ class _HomePageState extends State<HomePage> {
     final stockColor = item.isLowStock ? Colors.deepOrange : Colors.green;
     return Card(
       child: ListTile(
+        onTap: () => _openForm(item),
         leading: CircleAvatar(backgroundColor: stockColor.withOpacity(.12), child: Icon(Icons.inventory_2_outlined, color: stockColor)),
         title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text('${item.category} · 低库存提醒 ${item.lowStockThreshold} ${item.unit}'),
