@@ -246,3 +246,9 @@
 - 后端包排除 `vendor`、`var`、`.env.local`、`config/jwt/*.pem` 等依赖缓存、运行数据和敏感配置；保留 `composer.json`、`composer.lock`，部署时重新执行 Composer 安装。
 - 发布压缩包保存在服务器工作区 `releases/`，不提交到 GitHub，避免二进制包污染源码版本库。
 
+### 2026-12-09：发布包完整性复核
+
+- 复核发现当前服务器工作区的 `frontend/android` 仅包含部分 Android 文件，缺少 Flutter 标准工程的 Activity、资源和 Gradle Wrapper 脚本/二进制。
+- 因此不能把当前目录压缩包标记为“解压即构建”的完整前端包；待本地执行 `flutter create . --platforms=android` 并提交完整 Android 工程后，再按仅排除 `.dart_tool`、`build`、`.idea`、`.gradle`、`local.properties` 的规则重新打包。
+- 后端已补充 `backend/README.md`，说明标准 Composer 安装、环境配置、JWT 密钥和发布包内容；不把 `--ignore-platform-req=ext-iconv` 作为正常安装方式。
+

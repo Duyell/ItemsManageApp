@@ -28,3 +28,15 @@ http://10.0.2.2:18083/api
 - 新增/编辑物品
 - 入库/出库
 - 库存记录
+
+## 发布包说明
+
+前端发布包包含完整的 `frontend` 目录和 Android 工程文件，仅排除本地缓存及构建产物：
+
+- `.dart_tool`
+- `build`
+- `.idea`
+- `.gradle`
+- `local.properties`
+
+发布包中的 Android Gradle Wrapper 使用华为云 Gradle 9.5.0 下载地址。解压后进入 `frontend` 执行 `flutter pub get`，不需要重新生成 Android 工程。
