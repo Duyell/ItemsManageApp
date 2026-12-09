@@ -18,18 +18,23 @@ class Item {
   final bool isLowStock;
 
   factory Item.fromJson(Map<String, dynamic> json) => Item(
-        id: json['id'] as int,
-        name: json['name'] as String,
-        category: json['category'] as String,
-        unit: json['unit'] as String,
-        currentStock: json['currentStock'].toString(),
-        lowStockThreshold: json['lowStockThreshold'].toString(),
-        isLowStock: json['isLowStock'] as bool? ?? false,
-      );
+    id: json['id'] as int,
+    name: json['name'] as String,
+    category: json['category'] as String,
+    unit: json['unit'] as String,
+    currentStock: json['currentStock'].toString(),
+    lowStockThreshold: json['lowStockThreshold'].toString(),
+    isLowStock: json['isLowStock'] as bool? ?? false,
+  );
 }
 
 class StockRecord {
-  const StockRecord({required this.operationType, required this.quantity, this.remark, required this.createdAt});
+  const StockRecord({
+    required this.operationType,
+    required this.quantity,
+    this.remark,
+    required this.createdAt,
+  });
 
   final String operationType;
   final String quantity;
@@ -37,9 +42,9 @@ class StockRecord {
   final String createdAt;
 
   factory StockRecord.fromJson(Map<String, dynamic> json) => StockRecord(
-        operationType: json['operationType'] as String,
-        quantity: json['quantity'].toString(),
-        remark: json['remark'] as String?,
-        createdAt: json['createdAt'] as String,
-      );
+    operationType: json['operationType'] as String,
+    quantity: json['quantity'].toString(),
+    remark: json['remark'] as String?,
+    createdAt: json['createdAt'] as String,
+  );
 }

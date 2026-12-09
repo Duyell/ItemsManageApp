@@ -158,3 +158,8 @@
 - 新增 `frontend/lib/screens/stock_records_page.dart`，展示物品的入库/出库类型、数量、备注和时间。
 - 物品列表增加历史记录入口，支持下拉刷新和后端错误重试。
 
+### 2026-12-09：Flutter 本地运行说明
+
+- 新增 `frontend/README.md`，说明 Android Studio 中生成 Android 平台文件、获取依赖和通过 `API_BASE_URL` 连接服务器的方式。
+- 服务器 Flutter SDK 因安装目录权限限制无法执行完整的本地构建；源码提交后由用户本地 Flutter 3.5.20 执行 `flutter create . --platforms=android` 和 `flutter pub get`。
+

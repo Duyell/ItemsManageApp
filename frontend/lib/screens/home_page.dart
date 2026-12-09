@@ -53,17 +53,32 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _openForm([Item? item]) async {
-    final saved = await Navigator.push<Item>(context, MaterialPageRoute(builder: (_) => ItemFormPage(api: widget.api, item: item)));
+    final saved = await Navigator.push<Item>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ItemFormPage(api: widget.api, item: item),
+      ),
+    );
     if (saved != null && mounted) _loadItems();
   }
 
   Future<void> _openStock(Item item) async {
-    final saved = await Navigator.push<Item>(context, MaterialPageRoute(builder: (_) => StockOperationPage(api: widget.api, item: item)));
+    final saved = await Navigator.push<Item>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StockOperationPage(api: widget.api, item: item),
+      ),
+    );
     if (saved != null && mounted) _loadItems();
   }
 
   Future<void> _openRecords(Item item) async {
-    await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => StockRecordsPage(api: widget.api, item: item)));
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StockRecordsPage(api: widget.api, item: item),
+      ),
+    );
   }
 
   @override
@@ -72,7 +87,11 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: const Text('物品库存'),
         actions: [
-          IconButton(onPressed: _loadItems, icon: const Icon(Icons.refresh), tooltip: '刷新'),
+          IconButton(
+            onPressed: _loadItems,
+            icon: const Icon(Icons.refresh),
+            tooltip: '刷新',
+          ),
         ],
       ),
       body: Column(
@@ -89,7 +108,10 @@ class _HomePageState extends State<HomePage> {
                     decoration: InputDecoration(
                       labelText: '按分类筛选',
                       prefixIcon: const Icon(Icons.filter_alt_outlined),
-                      suffixIcon: IconButton(onPressed: _loadItems, icon: const Icon(Icons.search)),
+                      suffixIcon: IconButton(
+                        onPressed: _loadItems,
+                        icon: const Icon(Icons.search),
+                      ),
                     ),
                   ),
                 ),
@@ -119,7 +141,19 @@ class _HomePageState extends State<HomePage> {
   Widget _content() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
-      return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), OutlinedButton(onPressed: _loadItems, child: const Text('重新加载'))])));
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: _loadItems, child: const Text('重新加载')),
+            ],
+          ),
+        ),
+      );
     }
     if (_items.isEmpty) return const Center(child: Text('暂无物品，请先新增物品'));
     return RefreshIndicator(
@@ -138,10 +172,47 @@ class _HomePageState extends State<HomePage> {
     return Card(
       child: ListTile(
         onTap: () => _openForm(item),
-        leading: CircleAvatar(backgroundColor: stockColor.withOpacity(.12), child: Icon(Icons.inventory_2_outlined, color: stockColor)),
-        title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('${item.category} · 低库存提醒 ${item.lowStockThreshold} ${item.unit}'),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(item.currentStock, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: stockColor)), Text(item.unit)]), IconButton(onPressed: () => _openRecords(item), icon: const Icon(Icons.history), tooltip: '库存记录'), IconButton(onPressed: () => _openStock(item), icon: const Icon(Icons.swap_vert), tooltip: '库存操作')]),
+        leading: CircleAvatar(
+          backgroundColor: stockColor.withOpacity(.12),
+          child: Icon(Icons.inventory_2_outlined, color: stockColor),
+        ),
+        title: Text(
+          item.name,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          '${item.category} · 低库存提醒 ${item.lowStockThreshold} ${item.unit}',
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  item.currentStock,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: stockColor,
+                  ),
+                ),
+                Text(item.unit),
+              ],
+            ),
+            IconButton(
+              onPressed: () => _openRecords(item),
+              icon: const Icon(Icons.history),
+              tooltip: '库存记录',
+            ),
+            IconButton(
+              onPressed: () => _openStock(item),
+              icon: const Icon(Icons.swap_vert),
+              tooltip: '库存操作',
+            ),
+          ],
+        ),
       ),
     );
   }

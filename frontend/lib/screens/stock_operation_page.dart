@@ -34,7 +34,12 @@ class _StockOperationPageState extends State<StockOperationPage> {
     }
     setState(() => _saving = true);
     try {
-      final item = await widget.api.changeStock(widget.item, inbound: _inbound, quantity: _quantity.text.trim(), remark: _remark.text.trim());
+      final item = await widget.api.changeStock(
+        widget.item,
+        inbound: _inbound,
+        quantity: _quantity.text.trim(),
+        remark: _remark.text.trim(),
+      );
       if (mounted) Navigator.pop(context, item);
     } on ApiException catch (error) {
       _showError(error.message);
@@ -43,25 +48,79 @@ class _StockOperationPageState extends State<StockOperationPage> {
     }
   }
 
-  void _showError(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  void _showError(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
 
   @override
   Widget build(BuildContext context) {
     final color = _inbound ? Colors.green : Colors.deepOrange;
     return Scaffold(
-      appBar: AppBar(title: Text(_inbound ? '入库 - ${widget.item.name}' : '出库 - ${widget.item.name}')),
+      appBar: AppBar(
+        title: Text(
+          _inbound ? '入库 - ${widget.item.name}' : '出库 - ${widget.item.name}',
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(child: ListTile(leading: Icon(Icons.inventory_2_outlined, color: color), title: Text(widget.item.name), subtitle: Text('当前库存 ${widget.item.currentStock} ${widget.item.unit}'))),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.inventory_2_outlined, color: color),
+              title: Text(widget.item.name),
+              subtitle: Text(
+                '当前库存 ${widget.item.currentStock} ${widget.item.unit}',
+              ),
+            ),
+          ),
           const SizedBox(height: 18),
-          SegmentedButton<bool>(segments: const [ButtonSegment(value: true, label: Text('入库'), icon: Icon(Icons.add_circle_outline)), ButtonSegment(value: false, label: Text('出库'), icon: Icon(Icons.remove_circle_outline))], selected: {_inbound}, onSelectionChanged: (selected) => setState(() => _inbound = selected.first)),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(
+                value: true,
+                label: Text('入库'),
+                icon: Icon(Icons.add_circle_outline),
+              ),
+              ButtonSegment(
+                value: false,
+                label: Text('出库'),
+                icon: Icon(Icons.remove_circle_outline),
+              ),
+            ],
+            selected: {_inbound},
+            onSelectionChanged: (selected) =>
+                setState(() => _inbound = selected.first),
+          ),
           const SizedBox(height: 18),
-          TextField(controller: _quantity, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: '数量 *', suffixText: widget.item.unit)),
+          TextField(
+            controller: _quantity,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: '数量 *',
+              suffixText: widget.item.unit,
+            ),
+          ),
           const SizedBox(height: 14),
-          TextField(controller: _remark, maxLines: 3, maxLength: 500, decoration: const InputDecoration(labelText: '备注（可选）')),
+          TextField(
+            controller: _remark,
+            maxLines: 3,
+            maxLength: 500,
+            decoration: const InputDecoration(labelText: '备注（可选）'),
+          ),
           const SizedBox(height: 14),
-          FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: color), onPressed: _saving ? null : _submit, icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_inbound ? Icons.add : Icons.remove), label: Text(_saving ? '提交中…' : (_inbound ? '确认入库' : '确认出库'))),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: color),
+            onPressed: _saving ? null : _submit,
+            icon: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(_inbound ? Icons.add : Icons.remove),
+            label: Text(_saving ? '提交中…' : (_inbound ? '确认入库' : '确认出库')),
+          ),
         ],
       ),
     );
