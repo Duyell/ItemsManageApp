@@ -163,3 +163,8 @@
 - 新增 `frontend/README.md`，说明 Android Studio 中生成 Android 平台文件、获取依赖和通过 `API_BASE_URL` 连接服务器的方式。
 - 服务器 Flutter SDK 因安装目录权限限制无法执行完整的本地构建；源码提交后由用户本地 Flutter 3.5.20 执行 `flutter create . --platforms=android` 和 `flutter pub get`。
 
+### 2026-12-09：Android Studio 联调文档
+
+- 新增 `frontend/ANDROID_SETUP.md`，记录 Windows 本地生成 Android 工程、获取依赖、建立 SSH 转发、启动模拟器和配置 API 地址的步骤。
+- 明确 Android 模拟器使用 `10.0.2.2:18083` 访问本地 PC 的 SSH 转发端口，Windows 本机测试使用 `127.0.0.1:18083`。
+
