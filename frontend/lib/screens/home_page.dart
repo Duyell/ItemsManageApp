@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/item.dart';
 import '../services/api_service.dart';
 import 'item_form_page.dart';
+import 'stock_operation_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.api});
@@ -52,6 +53,11 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _openForm([Item? item]) async {
     final saved = await Navigator.push<Item>(context, MaterialPageRoute(builder: (_) => ItemFormPage(api: widget.api, item: item)));
+    if (saved != null && mounted) _loadItems();
+  }
+
+  Future<void> _openStock(Item item) async {
+    final saved = await Navigator.push<Item>(context, MaterialPageRoute(builder: (_) => StockOperationPage(api: widget.api, item: item)));
     if (saved != null && mounted) _loadItems();
   }
 
@@ -130,7 +136,7 @@ class _HomePageState extends State<HomePage> {
         leading: CircleAvatar(backgroundColor: stockColor.withOpacity(.12), child: Icon(Icons.inventory_2_outlined, color: stockColor)),
         title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text('${item.category} · 低库存提醒 ${item.lowStockThreshold} ${item.unit}'),
-        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(item.currentStock, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: stockColor)), Text(item.unit)]),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(item.currentStock, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: stockColor)), Text(item.unit)]), IconButton(onPressed: () => _openStock(item), icon: const Icon(Icons.swap_vert), tooltip: '库存操作')]),
       ),
     );
   }
