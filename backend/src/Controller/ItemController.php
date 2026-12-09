@@ -32,7 +32,7 @@ final class ItemController
 
         $qb = $this->itemRepository->createQueryBuilder('i')->orderBy('i.id', 'DESC');
         if ($category !== '') {
-            $qb->andWhere('i.category = :category')->setParameter('category', $category);
+            $qb->andWhere('LOWER(i.category) LIKE LOWER(:category)')->setParameter('category', '%'.$category.'%');
         }
         if ($lowStock === '1' || $lowStock === 'true') {
             $qb->andWhere('i.currentStock < i.lowStockThreshold');

@@ -237,3 +237,8 @@ GET /api/items/{id}/stock-records
 
 实际响应字段采用 camelCase，例如 `currentStock`、`lowStockThreshold`、`operationType`；错误响应格式为 `{message, errors}`。
 
+## 8. 分类接口与筛选规则
+
+- `GET /api/categories`：返回预设分类和数据库中已经使用过的自定义分类。
+- `GET /api/items?category=办公`：分类筛选改为不区分大小写的部分匹配，例如可以匹配“办公用品”。
+
