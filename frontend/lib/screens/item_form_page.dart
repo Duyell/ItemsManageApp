@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../constants/categories.dart';
 import '../models/item.dart';
 import '../services/api_service.dart';
 
@@ -18,6 +19,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
   late final TextEditingController _category;
   late final TextEditingController _unit;
   late final TextEditingController _threshold;
+  late final FocusNode _categoryFocusNode;
+  List<String> _categories = presetCategories;
   bool _saving = false;
 
   bool get _editing => widget.item != null;
@@ -30,6 +33,21 @@ class _ItemFormPageState extends State<ItemFormPage> {
     _category = TextEditingController(text: item?.category);
     _unit = TextEditingController(text: item?.unit);
     _threshold = TextEditingController(text: item?.lowStockThreshold ?? '0');
+    _categoryFocusNode = FocusNode();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final categories = await widget.api.fetchCategories();
+      if (mounted) {
+        setState(
+          () => _categories = {...presetCategories, ...categories}.toList(),
+        );
+      }
+    } on ApiException {
+      // 后端暂不可用时仍保留内置预设分类。
+    }
   }
 
   @override
@@ -38,6 +56,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
     _category.dispose();
     _unit.dispose();
     _threshold.dispose();
+    _categoryFocusNode.dispose();
     super.dispose();
   }
 
@@ -93,9 +112,20 @@ class _ItemFormPageState extends State<ItemFormPage> {
             decoration: const InputDecoration(labelText: '物品名称 *'),
           ),
           const SizedBox(height: 14),
-          TextField(
-            controller: _category,
-            decoration: const InputDecoration(labelText: '分类 *'),
+          RawAutocomplete<String>(
+            textEditingController: _category,
+            focusNode: _categoryFocusNode,
+            optionsBuilder: (value) => _categories.where(
+              (category) => category.toLowerCase().contains(
+                value.text.trim().toLowerCase(),
+              ),
+            ),
+            fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
+                TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  decoration: const InputDecoration(labelText: '分类 *'),
+                ),
           ),
           const SizedBox(height: 14),
           TextField(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../constants/categories.dart';
 import '../models/item.dart';
 import '../services/api_service.dart';
 import 'item_form_page.dart';
@@ -17,7 +18,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final _categoryController = TextEditingController();
+  final _categoryFocusNode = FocusNode();
   List<Item> _items = const [];
+  List<String> _categories = presetCategories;
   bool _loading = true;
   bool _lowStockOnly = false;
   String? _error;
@@ -26,12 +29,27 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _loadItems();
+    _loadCategories();
   }
 
   @override
   void dispose() {
     _categoryController.dispose();
+    _categoryFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final categories = await widget.api.fetchCategories();
+      if (mounted) {
+        setState(
+          () => _categories = {...presetCategories, ...categories}.toList(),
+        );
+      }
+    } on ApiException {
+      // 后端暂不可用时仍保留内置预设分类。
+    }
   }
 
   Future<void> _loadItems() async {
@@ -101,18 +119,36 @@ class _HomePageState extends State<HomePage> {
             child: Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _categoryController,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _loadItems(),
-                    decoration: InputDecoration(
-                      labelText: '按分类筛选',
-                      prefixIcon: const Icon(Icons.filter_alt_outlined),
-                      suffixIcon: IconButton(
-                        onPressed: _loadItems,
-                        icon: const Icon(Icons.search),
+                  child: RawAutocomplete<String>(
+                    textEditingController: _categoryController,
+                    focusNode: _categoryFocusNode,
+                    optionsBuilder: (value) => _categories.where(
+                      (category) => category.toLowerCase().contains(
+                        value.text.trim().toLowerCase(),
                       ),
                     ),
+                    onSelected: (_) => _loadItems(),
+                    fieldViewBuilder:
+                        (context, controller, focusNode, onSubmitted) =>
+                            TextField(
+                              controller: controller,
+                              focusNode: focusNode,
+                              textInputAction: TextInputAction.search,
+                              onSubmitted: (_) {
+                                onSubmitted();
+                                _loadItems();
+                              },
+                              decoration: InputDecoration(
+                                labelText: '按分类筛选',
+                                prefixIcon: const Icon(
+                                  Icons.filter_alt_outlined,
+                                ),
+                                suffixIcon: IconButton(
+                                  onPressed: _loadItems,
+                                  icon: const Icon(Icons.search),
+                                ),
+                              ),
+                            ),
                   ),
                 ),
                 const SizedBox(width: 8),

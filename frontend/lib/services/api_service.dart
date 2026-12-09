@@ -29,6 +29,11 @@ class ApiService {
         .toList();
   }
 
+  Future<List<String>> fetchCategories() async {
+    final response = await _request('GET', '/categories');
+    return (response['data'] as List).map((value) => value.toString()).toList();
+  }
+
   Future<Item> createItem({
     required String name,
     required String category,
