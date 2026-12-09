@@ -187,3 +187,9 @@
 - 前端启动时读取 `/api/categories`，自动合并后端已有自定义分类；后端不可用时仍可使用内置预设。
 - 分类筛选支持部分匹配，环境配置和用户上传的 Android 文件未修改。
 
+### 2026-12-09：兼容新版 Flutter RawAutocomplete
+
+- 为列表筛选和物品表单的 `RawAutocomplete` 补充必填的 `optionsViewBuilder`。
+- 自定义建议列表显示预设/已有分类，保持选择分类和手动输入两种方式。
+- 本次仅修改 Flutter 页面和开发记录，未修改用户上传的 Android/环境配置。
+

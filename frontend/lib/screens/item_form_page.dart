@@ -120,6 +120,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
                 value.text.trim().toLowerCase(),
               ),
             ),
+            optionsViewBuilder: (context, onSelected, options) =>
+                _categoryOptions(context, onSelected, options),
             fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
                 TextField(
                   controller: controller,
@@ -154,6 +156,34 @@ class _ItemFormPageState extends State<ItemFormPage> {
             label: Text(_saving ? '保存中…' : '保存'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _categoryOptions(
+    BuildContext context,
+    AutocompleteOnSelected<String> onSelected,
+    Iterable<String> options,
+  ) {
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Material(
+        elevation: 4,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 220, maxWidth: 320),
+          child: ListView.builder(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            itemCount: options.length,
+            itemBuilder: (_, index) {
+              final option = options.elementAt(index);
+              return ListTile(
+                title: Text(option),
+                onTap: () => onSelected(option),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
