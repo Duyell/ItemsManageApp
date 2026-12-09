@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/item.dart';
 
@@ -15,6 +16,62 @@ class ApiService {
   ApiService(String baseUrl)
     : baseUrl = baseUrl.replaceFirst(RegExp(r'/$'), '');
   final String baseUrl;
+  static const _tokenKey = 'auth_token';
+  String? _token;
+
+  bool get isAuthenticated => _token != null && _token!.isNotEmpty;
+
+  Future<bool> restoreSession() async {
+    final preferences = await SharedPreferences.getInstance();
+    _token = preferences.getString(_tokenKey);
+    if (!isAuthenticated) return false;
+    try {
+      await _request('GET', '/auth/me');
+      return true;
+    } on ApiException {
+      await clearToken();
+      return false;
+    }
+  }
+
+  Future<void> register({
+    required String email,
+    required String password,
+  }) async {
+    await _request(
+      'POST',
+      '/auth/register',
+      body: {'email': email, 'password': password},
+      authenticated: false,
+    );
+  }
+
+  Future<void> login({required String email, required String password}) async {
+    final response = await _request(
+      'POST',
+      '/auth/login',
+      body: {'email': email, 'password': password},
+      authenticated: false,
+    );
+    _token = response['token'] as String?;
+    if (!isAuthenticated) throw const ApiException('登录响应无效，请稍后重试。');
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_tokenKey, _token!);
+  }
+
+  Future<void> logout() async {
+    try {
+      if (isAuthenticated) await _request('POST', '/auth/logout');
+    } finally {
+      await clearToken();
+    }
+  }
+
+  Future<void> clearToken() async {
+    _token = null;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_tokenKey);
+  }
 
   Future<List<Item>> fetchItems({
     String? category,
@@ -99,9 +156,12 @@ class ApiService {
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? body,
+    bool authenticated = true,
   }) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
     final headers = {'Content-Type': 'application/json'};
+    if (authenticated && isAuthenticated)
+      headers['Authorization'] = 'Bearer $_token';
     late http.Response response;
     try {
       switch (method) {

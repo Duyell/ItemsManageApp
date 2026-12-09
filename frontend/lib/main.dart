@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'screens/auth_page.dart';
 import 'screens/home_page.dart';
 import 'services/api_service.dart';
 
@@ -28,7 +29,52 @@ class ItemsManageApp extends StatelessWidget {
           border: OutlineInputBorder(),
         ),
       ),
-      home: HomePage(api: api),
+      home: AuthGate(api: api),
     );
+  }
+}
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key, required this.api});
+
+  final ApiService api;
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  bool _loading = true;
+  bool _authenticated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  Future<void> _restoreSession() async {
+    final authenticated = await widget.api.restoreSession();
+    if (mounted)
+      setState(() {
+        _authenticated = authenticated;
+        _loading = false;
+      });
+  }
+
+  void _onAuthenticated() => setState(() => _authenticated = true);
+
+  Future<void> _logout() async {
+    await widget.api.logout();
+    if (mounted) setState(() => _authenticated = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    return _authenticated
+        ? HomePage(api: widget.api, onLogout: _logout)
+        : AuthPage(api: widget.api, onAuthenticated: _onAuthenticated);
   }
 }

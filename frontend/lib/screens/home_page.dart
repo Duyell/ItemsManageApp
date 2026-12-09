@@ -8,9 +8,10 @@ import 'stock_operation_page.dart';
 import 'stock_records_page.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.api});
+  const HomePage({super.key, required this.api, required this.onLogout});
 
   final ApiService api;
+  final VoidCallback onLogout;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -105,6 +106,11 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: const Text('物品库存'),
         actions: [
+          IconButton(
+            onPressed: widget.onLogout,
+            icon: const Icon(Icons.logout),
+            tooltip: '退出登录',
+          ),
           IconButton(
             onPressed: _loadItems,
             icon: const Icon(Icons.refresh),
