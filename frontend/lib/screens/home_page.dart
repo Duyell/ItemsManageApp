@@ -122,11 +122,14 @@ class _HomePageState extends State<HomePage> {
                   child: RawAutocomplete<String>(
                     textEditingController: _categoryController,
                     focusNode: _categoryFocusNode,
-                    optionsBuilder: (value) => _categories.where(
-                      (category) => category.toLowerCase().contains(
-                        value.text.trim().toLowerCase(),
-                      ),
-                    ),
+                    optionsBuilder: (value) {
+                      final keyword = value.text.trim().toLowerCase();
+                      if (keyword.isEmpty)
+                        return const Iterable<String>.empty();
+                      return _categories.where(
+                        (category) => category.toLowerCase().contains(keyword),
+                      );
+                    },
                     onSelected: (_) => _loadItems(),
                     optionsViewBuilder: (context, onSelected, options) =>
                         _categoryOptions(context, onSelected, options),

@@ -115,11 +115,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
           RawAutocomplete<String>(
             textEditingController: _category,
             focusNode: _categoryFocusNode,
-            optionsBuilder: (value) => _categories.where(
-              (category) => category.toLowerCase().contains(
-                value.text.trim().toLowerCase(),
-              ),
-            ),
+            optionsBuilder: (value) {
+              final keyword = value.text.trim().toLowerCase();
+              if (keyword.isEmpty) return const Iterable<String>.empty();
+              return _categories.where(
+                (category) => category.toLowerCase().contains(keyword),
+              );
+            },
             optionsViewBuilder: (context, onSelected, options) =>
                 _categoryOptions(context, onSelected, options),
             fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
